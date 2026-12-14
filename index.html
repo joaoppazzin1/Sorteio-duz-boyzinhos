@@ -176,6 +176,8 @@ label.av::after{content:'+';position:absolute;right:-1px;bottom:-1px;width:17px;
 .row button{min-height:38px;padding:6px 10px;font-size:11.5px;box-shadow:2.5px 2.5px 0 var(--ink);background:#25d366}
 .all{display:grid;gap:5px;margin-top:10px}
 .all div{background:var(--paper);border:2px solid var(--ink);border-radius:5px;padding:6px 10px;font-weight:700;font-size:14px}
+.chk{margin-top:12px;background:var(--ink);color:var(--pure);border-radius:6px;padding:12px 14px;font:700 13px/1.6 var(--m)}
+.chk b{color:var(--green)}.chk i{font-style:normal;color:var(--red)}
 .note{font:700 10.5px/1.5 var(--m);text-transform:uppercase;opacity:.75;margin:8px 0 0}
 </style>
 <section class="panel pub" id="oPub" hidden>
@@ -206,7 +208,9 @@ label.av::after{content:'+';position:absolute;right:-1px;bottom:-1px;width:17px;
   <div class="step">
     <h3><i>3</i>Testa e confere</h3>
     <p>Neste navegador dá pra testar um código na faixa amarela lá em cima antes de subir o arquivo. O resultado completo mostra quem tirou quem, então só abre se você não for participar.</p>
-    <div class="bts"><button id="verall">Ver resultado completo</button></div>
+    <p><b>Verificar sem spoiler</b> testa todos os códigos no arquivo que está no site e mostra só se deu certo, sem nenhum nome sorteado.</p>
+    <div class="bts"><button class="y" id="check">Verificar sem spoiler</button><button id="verall">Ver resultado completo</button></div>
+    <div class="chk" id="chk" hidden></div>
     <div class="all" id="all"></div>
   </div>
 </section>
@@ -358,6 +362,22 @@ function copyText(t,btn,label,what){const ok=()=>{btn.textContent='Copiado ✓';
   const fb=()=>modal(`<span class="tag">copia na mão</span><h3>Seleciona e copia</h3><p>O navegador não deixou copiar ${esc(what)} sozinho.</p><textarea readonly>${esc(t)}</textarea><div class="btns"><button class="ok" data-a="close">Feito</button></div>`,{});
   try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
 $('#verall').addEventListener('click',()=>modal(`<span class="tag">spoiler total</span><h3>Certeza?</h3><p>Isso mostra quem tirou quem. Se você participa, perde a graça.</p><div class="btns"><button data-a="close">Melhor não</button><button class="ok" data-a="ok">Mostrar</button></div>`,{ok(){close();$('#all').innerHTML=membros.filter(m=>sorteio.pairs[m.id]).map(m=>`<div>${esc(m.name)} → ${esc(byId(sorteio.pairs[m.id])?.name||'?')}</div>`).join('')}}));
+
+$('#check').addEventListener('click',async()=>{const box=$('#chk'),btn=$('#check');box.hidden=false;btn.disabled=true;btn.textContent='Verificando…';
+  let site=null;try{const r=await fetch('sorteio.json',{cache:'no-store'});if(r.ok)site=await r.json()}catch(e){}
+  const src=site||sorteio.json,L=[];
+  if(!site)L.push('<i>✗ O sorteio.json não está no site (ou ainda não publicou). Testei com a cópia deste navegador.</i>');
+  else if(site.salt!==sorteio.json.salt)L.push('<i>✗ O sorteio.json do site é de OUTRO sorteio. Suba o arquivo deste sorteio de novo.</i>');
+  else L.push('<b>✓</b> O sorteio.json do site é deste sorteio.');
+  try{let open=0,self=0,wrong=0;const got=new Set();
+    for(const m of membros){const c=sorteio.codes[m.id];if(!c)continue;const o=await unlock(src,c);if(!o){continue}open++;if(o.g!==m.name)wrong++;if(o.r===m.id)self++;got.add(o.r)}
+    const n=membros.length;
+    L.push(open===n?`<b>✓</b> Os ${n} códigos abrem.`:`<i>✗ Só ${open} de ${n} códigos abrem.</i>`);
+    L.push(wrong?`<i>✗ ${wrong} código(s) abrem o resultado de outra pessoa.</i>`:'<b>✓</b> Cada código abre o resultado do próprio dono.');
+    L.push(self?`<i>✗ ${self} pessoa(s) tiraram a si mesmas.</i>`:'<b>✓</b> Ninguém tirou a si mesmo.');
+    L.push(got.size===n?`<b>✓</b> Todo mundo foi tirado exatamente uma vez.`:`<i>✗ ${n-got.size} pessoa(s) ficaram sem ser tiradas.</i>`);
+  }catch(e){L.push('<i>✗ Erro ao testar: '+esc(e.message)+'</i>')}
+  box.innerHTML=L.join('<br>');btn.disabled=false;btn.textContent='Verificar sem spoiler'});
 
 /* participante */
 $('#cform').addEventListener('submit',async e=>{e.preventDefault();const src=source(),code=norm($('#ctxt').value),err=$('#cerr'),btn=$('#cbtn');err.hidden=true;
