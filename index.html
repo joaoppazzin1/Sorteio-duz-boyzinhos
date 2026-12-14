@@ -217,7 +217,7 @@ footer a{color:var(--yellow);text-decoration:none;border:2px solid #444;padding:
 footer a:hover{border-color:var(--yellow)}
 </style>
 <footer>
-  <a href="#organizador" id="swap">Área do organizador</a>
+  <a href="#" id="swap" hidden>Ver como participante</a>
   <span>uz🅱️oyzinhos • amigo miserável 2026</span>
 </footer>
 </div>
@@ -277,15 +277,15 @@ async function lock(salt,code,obj){const iv=crypto.getRandomValues(new Uint8Arra
 async function unlock(data,code){const id=await idOf(data.salt,code);const e=data.e.find(x=>x.id===id);if(!e)return null;const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(e.iv)},await keyOf(data.salt,code),ub64(e.ct));return JSON.parse(new TextDecoder().decode(pt))}
 
 /* modo */
-function route(){org=location.hash==='#organizador';render()}
+const OK_H='7fd909986016570198d32a98232fc23e18a782b941b43e4b20b514c2b1b13f1b';
+async function route(){const t=location.hash.slice(1);let ok=false;if(t){try{const d=await crypto.subtle.digest('SHA-256',te.encode(t));ok=Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,'0')).join('')===OK_H}catch(e){}}org=ok;render()}
 function source(){return pub||(sorteio&&sorteio.json)||null}
 function render(){
   const src=source(),v=org?cfg:(src||cfg);
   $('#sN').textContent=org?membros.length:(src?src.membros.length:membros.length);
   $('#sV').textContent=v.valor||'—';$('#sD').textContent=v.data||'—';
   $('#modeTag').textContent=org?'área do organizador':'sorteio oficial';
-  $('#swap').textContent=org?'Ver como participante':'Área do organizador';
-  $('#swap').href=org?'#':'#organizador';
+  $('#swap').hidden=!org;
   $('#pReady').hidden=!src;$('#pWait').hidden=!!src;
   $('#galTag').textContent=org?'lado A • a galera':'quem tá na corrente';
   $('#galEdit').hidden=!org;$('#addf').hidden=!org;$('#oDraw').hidden=!org;$('#oPub').hidden=!(org&&sorteio);
